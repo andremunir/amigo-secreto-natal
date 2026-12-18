@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto de Natal</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#1f2a24;--mut:#6b7770;--line:#e4ded3;--g:#1f6b4a;--g2:#e4f1ea;--r:#b3382c;--r2:#fbe9e6}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1c2420;--ink:#eef2ef;--mut:#9aa8a0;--line:#2c3832;--g:#4fb386;--g2:#1e3329;--r:#e2685b;--r2:#3a2320}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:28px 16px 60px;text-align:center}
+.tree{font-size:56px;line-height:1;margin:6px 0}
+h1{font-size:26px;margin:6px 0 4px}
+.sub{color:var(--mut);margin:0 0 22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 16px}
+.big{font-size:32px;font-weight:700;color:var(--r);margin:6px 0 4px;word-break:break-word}
+.lbl{color:var(--mut);margin:0}
+.btn{font:inherit;font-size:17px;padding:13px 22px;border-radius:12px;border:1px solid var(--g);background:var(--g);color:#fff;font-weight:600;cursor:pointer;margin-top:16px}
+.ghost{background:transparent;color:var(--mut);border-color:var(--line);font-weight:400;font-size:14px;padding:8px 14px}
+.hint{font-size:13px;color:var(--mut);margin:18px 0 0}
+.err{color:var(--r);margin-top:12px;min-height:1.4em}
+input{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
+.btn:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main>
+<div class="tree">🎄</div>
+<h1>Amigo Secreto</h1>
+<div id="app"></div>
+</main>
+<script>
+(function(){
+var DATA={"it": 100000, "e": [{"s": "aDPb3FwX2mdY+odu5pXBrg==", "i": "VsttaXHixp8NyZln", "c": "7uq3QDqMzrHLGmjhjCuSwOqb42jB8yfFiA=="}, {"s": "m9bZgqky5URLED+gEpcmfQ==", "i": "gjWFFJrAeh4q8lhk", "c": "h7kuLcBCfLerdDIrbXtJ5wGb++ATT2Rw"}, {"s": "EL94km7uMGZngqe1ZoUqyQ==", "i": "ZzAAVwjkrgsUv56r", "c": "wBHI0NidltUO3mZ7k8R6pvFBw/tUrWA1mA=="}, {"s": "DzBoif8v+QJgLxcKe/Wkkw==", "i": "s6qIoko9VxqjN7CY", "c": "eRFvwx/A6pMoI2LO6yc9XkTM7cO2T7vjUDA6EhQk"}, {"s": "GFEDr8JYOBXqzbcyKI/5MA==", "i": "a55S0EMRA/eVJ8Gy", "c": "8s9aBjpcGph9Sr8TaO3NIoFftEu7IgKx8krtoaY="}, {"s": "zxyHaYF9GW/+Jc2BUhTSuw==", "i": "zE9qAfCSP8SeHrQd", "c": "qQcjUjQjkCuTIu6Nea6bEmD/plYlUg=="}]};
+var KEY='amigo-secreto-trava';
+var app=document.getElementById('app');
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ')}
+function first(s){return norm(s).split(' ')[0]||''}
+function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function open(typed){
+var f=first(typed);if(!f)return null;
+var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(f),'PBKDF2',false,['deriveKey']);
+for(var k=0;k<DATA.e.length;k++){
+var e=DATA.e[k];
+try{
+var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:DATA.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.i)},key,b64(e.c));
+return JSON.parse(new TextDecoder().decode(pt));
+}catch(x){}
+}
+return null;
+}
+function lockGet(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(x){return null}}
+function lockSet(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(x){}}
+function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function home(msg){
+app.innerHTML='';
+app.appendChild(el('p','sub','Digite seu primeiro nome para ver quem você tirou.'));
+var inp=el('input');inp.type='text';inp.placeholder='Seu nome';inp.autocomplete='off';inp.setAttribute('aria-label','Seu nome');
+app.appendChild(inp);
+var b=el('button','btn','Continuar');app.appendChild(b);
+var m=el('p','err',msg||'');app.appendChild(m);
+app.appendChild(el('p','hint','Digite só o seu nome. Cada pessoa vê apenas o próprio sorteado, e não dá para trocar depois.'));
+async function go(){
+if(!window.crypto||!crypto.subtle){m.textContent='Este navegador não abre o sorteio. Tente pelo Chrome ou Safari.';return}
+var v=inp.value;if(!v.trim()){m.textContent='Digite seu nome.';return}
+b.disabled=true;m.textContent='';
+var r=await open(v);
+b.disabled=false;
+if(!r){m.textContent='Não encontrei esse nome. Confira como ele foi escrito na lista do grupo.';return}
+confirmScreen(v.trim().split(/\s+/)[0],r);
+}
+b.onclick=go;inp.addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+inp.focus();
+}
+function confirmScreen(n,r){
+app.innerHTML='';
+var box=el('div','box');
+box.appendChild(el('p','lbl','Você é'));
+var big=el('div','big',n+'?');big.style.color='var(--ink)';box.appendChild(big);
+box.appendChild(el('p','lbl','Depois de confirmar, não dá para trocar de nome neste aparelho.'));
+var go=el('button','btn','Sim, sou eu. Revelar');go.onclick=function(){lockSet({n:n,r:r});show(n,r)};box.appendChild(go);
+app.appendChild(box);
+var back=el('button','btn ghost','Voltar');back.onclick=function(){home()};app.appendChild(back);
+}
+function show(n,r){
+app.innerHTML='';
+var box=el('div','box');
+box.appendChild(el('p','lbl','Oi, '+n+'! Seu amigo secreto é'));
+box.appendChild(el('div','big',r+' 🎁'));
+box.appendChild(el('p','lbl','Guarde segredo! 🤫'));
+app.appendChild(box);
+}
+var L=lockGet();
+if(L&&L.n&&L.r)show(L.n,L.r);else home();
+})();
+</script>
+</body>
+</html>
